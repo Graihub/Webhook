@@ -67,8 +67,8 @@ local function sendWebhook()
     local randomColor = ColorBelBelChubby[math.random(1, #ColorBelBelChubby)]
     
     local data = {
-        ["username"] = "User log",
-        ["avatar_url"] = "https://media.discordapp.net/attachments/1445596097929023612/1446146297806585886/411d8a698dd15ddf.png",
+        ["username"] = "BelBel Đẹp Trai",
+        ["avatar_url"] = "https://cdn.discordapp.com/icons/1412006860633931808/e62811a11a32b0c8cc7e79943b211866.webp",
         ["embeds"] = {{
             ["title"] = "User log",
             ["color"] = randomColor,
