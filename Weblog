@@ -1,61 +1,161 @@
-local function sendWebhook()
-    local randomColor = ColorBelBelChubby[math.random(1, #ColorBelBelChubby)]
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local MarketplaceService = game:GetService("MarketplaceService")
+local TeleportService = game:GetService("TeleportService")
+local UserInputService = game:GetService("UserInputService")
 
-    local avatar = "https://www.roblox.com/headshot-thumbnail/image?userId=" 
-        .. player.UserId .. "&width=420&height=420&format=png"
+local LinkWebHook = "https://discord.com/api/webhooks/1446150312028143626/1YBMO2FEGtxs5VuoYh9DLzyDmlv5KwcXfHipJMPL67GUWMeF4AlKD82ndikxTAjTdQjU"
+local GameID = game.PlaceId
+local ServerID = game.JobId
+local gameName = "Unknown"
+
+pcall(function()
+    gameName = MarketplaceService:GetProductInfo(GameID).Name
+end)
+
+local deviceType = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled and "📱 Mobile" or "💻 PC"
+
+local executor = "Unknown"
+if syn then
+    executor = "Synapse X"
+elseif KRNL_LOADED then
+    executor = "KRNL"
+elseif fluxus then
+    executor = "Fluxus"
+elseif getexecutorname then
+    local ok, execName = pcall(getexecutorname)
+    if ok then
+        executor = execName
+    end
+end
+
+local locale = Players.LocalPlayer.LocaleId:lower()
+local country = "🌍 Không xác định"
+local mapCountry = {
+    vn = "🇻🇳 Việt Nam", th = "🇹🇭 Thái Lan", id = "🇮🇩 Indonesia",
+    ph = "🇵🇭 Philippines", my = "🇲🇾 Malaysia", us = "🇺🇸 Hoa Kỳ",
+    br = "🇧🇷 Brazil", kr = "🇰🇷 Hàn Quốc", jp = "🇯🇵 Nhật Bản",
+    de = "🇩🇪 Đức", fr = "🇫🇷 Pháp", ru = "🇷🇺 Nga"
+}
+for code, name in pairs(mapCountry) do
+    if string.find(locale, code) then
+        country = name
+        break
+    end
+end
+
+local player = Players.LocalPlayer
+local username = player.Name
+local displayName = player.DisplayName
+local userId = player.UserId
+
+-- Tạo thumbnail avatar người chơi
+local avatarThumb = string.format("https://www.roblox.com/headshot-thumbnail/image?userId=%d&width=200&height=200&format=png", userId)
+-- Hình ảnh game (nếu có)
+local gameThumb = string.format("https://www.roblox.com/asset-thumbnail/image?assetId=%d&width=500&height=200", GameID)
+
+local teleportCode = string.format(
+    'game:GetService("TeleportService"):TeleportToPlaceInstance("%s", "%s", game.Players.LocalPlayer)',
+    GameID, ServerID
+)
+
+local currentTimeISO = os.date("!%Y-%m-%dT%H:%M:%S.000Z") -- timestamp cho Discord
+
+local function sendWebhook()
+    local colors = {
+        0x5865F2, -- Discord blurple
+        0x57F287, -- green
+        0xED4245, -- red
+        0xFEE75C, -- yellow
+        0xEB459E, -- pink
+        0x00A3E0  -- cyan
+    }
+    local randomColor = colors[math.random(1, #colors)]
+
+    local embed = {
+        title = "📥 **User Log**",
+        description = "A user has executed the script.",
+        color = randomColor,
+        thumbnail = {
+            url = avatarThumb
+        },
+        image = {
+            url = gameThumb
+        },
+        fields = {
+            {
+                name = "👤 Username",
+                value = "```" .. username .. "```",
+                inline = true
+            },
+            {
+                name = "🏷️ Display Name",
+                value = "```" .. displayName .. "```",
+                inline = true
+            },
+            {
+                name = "🆔 User ID",
+                value = "```" .. userId .. "```",
+                inline = true
+            },
+            {
+                name = "🎮 Game",
+                value = "```" .. gameName .. "```",
+                inline = false
+            },
+            {
+                name = "🌐 Country",
+                value = country,
+                inline = true
+            },
+            {
+                name = "📱 Device",
+                value = deviceType,
+                inline = true
+            },
+            {
+                name = "⚙️ Executor",
+                value = "```" .. executor .. "```",
+                inline = true
+            },
+            {
+                name = "🔗 Job ID",
+                value = "```" .. ServerID .. "```",
+                inline = false
+            },
+            {
+                name = "📋 Join Script",
+                value = "```lua\n" .. teleportCode .. "\n```",
+                inline = false
+            }
+        },
+        footer = {
+            text = "BelBel Chubby • Logged at"
+        },
+        timestamp = currentTimeISO
+    }
 
     local data = {
-        ["username"] = "BelBel Logger",
-        ["avatar_url"] = avatar,
-        ["embeds"] = {{
-            ["title"] = "🎮 PLAYER JOINED",
-            ["description"] = "**Có người vừa chạy script của bạn**",
-            ["color"] = randomColor,
-
-            ["thumbnail"] = {["url"] = avatar},
-
-            ["fields"] = {
-                {
-                    ["name"] = "👤 User Info",
-                    ["value"] = "• Username: `"..username.."`\n• Display: `"..displayName.."`",
-                    ["inline"] = false
-                },
-                {
-                    ["name"] = "🌍 System",
-                    ["value"] = "• Country: `"..country.."`\n• Device: `"..deviceType.."`\n• Executor: `"..executor.."`",
-                    ["inline"] = false
-                },
-                {
-                    ["name"] = "🎯 Game",
-                    ["value"] = "```"..gameName.."```",
-                    ["inline"] = false
-                },
-                {
-                    ["name"] = "🆔 Server ID",
-                    ["value"] = "```"..ServerID.."```",
-                    ["inline"] = false
-                },
-                {
-                    ["name"] = "🚀 Join Script",
-                    ["value"] = "```lua\n"..teleportCode.."\n```",
-                    ["inline"] = false
-                }
-            },
-
-            ["footer"] = {
-                ["text"] = "BelBel System • "..currentTime
-            }
-        }}
+        username = "BelBel Đẹp Trai",
+        avatar_url = "https://cdn.discordapp.com/icons/1412006860633931808/e62811a11a32b0c8cc7e79943b211866.webp",
+        embeds = { embed }
     }
 
     local jsonData = HttpService:JSONEncode(data)
 
     pcall(function()
-        (syn and syn.request or request)({
-            Url = LinkWebHook,
-            Method = "POST",
-            Headers = {["Content-Type"] = "application/json"},
-            Body = jsonData
-        })
+        local requestFunc = syn and syn.request or request or http_request
+        if requestFunc then
+            requestFunc({
+                Url = LinkWebHook,
+                Method = "POST",
+                Headers = {
+                    ["Content-Type"] = "application/json"
+                },
+                Body = jsonData
+            })
+        end
     end)
 end
+
+sendWebhook()
