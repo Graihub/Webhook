@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
 local TeleportService = game:GetService("TeleportService")
 local UserInputService = game:GetService("UserInputService")
+local Stats = game:GetService("Stats")
 
 local LinkWebHook = "https://discord.com/api/webhooks/1446150312028143626/1YBMO2FEGtxs5VuoYh9DLzyDmlv5KwcXfHipJMPL67GUWMeF4AlKD82ndikxTAjTdQjU"
 local GameID = game.PlaceId
@@ -13,8 +14,10 @@ pcall(function()
     gameName = MarketplaceService:GetProductInfo(GameID).Name
 end)
 
+-- Thiết bị
 local deviceType = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled and "📱 Mobile" or "💻 PC"
 
+-- Executor
 local executor = "Unknown"
 if syn then
     executor = "Synapse X"
@@ -29,13 +32,14 @@ elseif getexecutorname then
     end
 end
 
+-- Quốc gia với flag emoji
 local locale = Players.LocalPlayer.LocaleId:lower()
-local country = "🌍 Không xác định"
+local country = "🌐 Unknown"
 local mapCountry = {
-    vn = "🇻🇳 Việt Nam", th = "🇹🇭 Thái Lan", id = "🇮🇩 Indonesia",
-    ph = "🇵🇭 Philippines", my = "🇲🇾 Malaysia", us = "🇺🇸 Hoa Kỳ",
-    br = "🇧🇷 Brazil", kr = "🇰🇷 Hàn Quốc", jp = "🇯🇵 Nhật Bản",
-    de = "🇩🇪 Đức", fr = "🇫🇷 Pháp", ru = "🇷🇺 Nga"
+    vn = "🇻🇳 Vietnam", th = "🇹🇭 Thailand", id = "🇮🇩 Indonesia",
+    ph = "🇵🇭 Philippines", my = "🇲🇾 Malaysia", us = "🇺🇸 USA",
+    br = "🇧🇷 Brazil", kr = "🇰🇷 Korea", jp = "🇯🇵 Japan",
+    de = "🇩🇪 Germany", fr = "🇫🇷 France", ru = "🇷🇺 Russia"
 }
 for code, name in pairs(mapCountry) do
     if string.find(locale, code) then
@@ -44,93 +48,78 @@ for code, name in pairs(mapCountry) do
     end
 end
 
+-- Thông tin người chơi
 local player = Players.LocalPlayer
 local username = player.Name
 local displayName = player.DisplayName
 local userId = player.UserId
-
--- Tạo thumbnail avatar người chơi
 local avatarThumb = string.format("https://www.roblox.com/headshot-thumbnail/image?userId=%d&width=200&height=200&format=png", userId)
--- Hình ảnh game (nếu có)
-local gameThumb = string.format("https://www.roblox.com/asset-thumbnail/image?assetId=%d&width=500&height=200", GameID)
 
+-- Thông tin ping (ms)
+local ping = Stats.Network:GetAveragePing() or 0
+
+-- Tạo thanh tiến trình dạng text (giả lập ping bar)
+local function progressBar(value, maxValue, length)
+    local percent = value / maxValue
+    local filled = math.floor(percent * length)
+    local empty = length - filled
+    return "[" .. string.rep("█", filled) .. string.rep("░", empty) .. "]"
+end
+local pingBar = progressBar(math.min(ping, 300), 300, 12)
+
+-- Mã teleport
 local teleportCode = string.format(
     'game:GetService("TeleportService"):TeleportToPlaceInstance("%s", "%s", game.Players.LocalPlayer)',
     GameID, ServerID
 )
 
-local currentTimeISO = os.date("!%Y-%m-%dT%H:%M:%S.000Z") -- timestamp cho Discord
+-- Thời gian
+local currentTimeISO = os.date("!%Y-%m-%dT%H:%M:%S.000Z")
 
+-- Gửi embed mới
 local function sendWebhook()
-    local colors = {
-        0x5865F2, -- Discord blurple
-        0x57F287, -- green
-        0xED4245, -- red
-        0xFEE75C, -- yellow
-        0xEB459E, -- pink
-        0x00A3E0  -- cyan
-    }
-    local randomColor = colors[math.random(1, #colors)]
-
     local embed = {
-        title = "📥 **User Log**",
-        description = "A user has executed the script.",
-        color = randomColor,
+        title = "✨ **Player Intelligence Report** ✨",
+        description = "```yaml\nNew session detected\n```",
+        color = 0x9B59B6, -- Tím đẹp
         thumbnail = {
             url = avatarThumb
         },
-        image = {
-            url = gameThumb
-        },
         fields = {
             {
-                name = "👤 Username",
-                value = "```" .. username .. "```",
-                inline = true
-            },
-            {
-                name = "🏷️ Display Name",
-                value = "```" .. displayName .. "```",
-                inline = true
-            },
-            {
-                name = "🆔 User ID",
-                value = "```" .. userId .. "```",
+                name = "👤 Identity",
+                value = string.format("**User:** `%s`\n**Display:** `%s`\n**ID:** `%d`", username, displayName, userId),
                 inline = true
             },
             {
                 name = "🎮 Game",
-                value = "```" .. gameName .. "```",
+                value = string.format("**Name:** `%s`\n**Place ID:** `%d`", gameName, GameID),
+                inline = true
+            },
+            {
+                name = "🌍 Region & Device",
+                value = string.format("**Country:** %s\n**Device:** %s", country, deviceType),
+                inline = true
+            },
+            {
+                name = "⚡ Performance",
+                value = string.format("**Ping:** `%d ms` %s\n**Executor:** `%s`", ping, pingBar, executor),
                 inline = false
             },
             {
-                name = "🌐 Country",
-                value = country,
-                inline = true
-            },
-            {
-                name = "📱 Device",
-                value = deviceType,
-                inline = true
-            },
-            {
-                name = "⚙️ Executor",
-                value = "```" .. executor .. "```",
-                inline = true
-            },
-            {
-                name = "🔗 Job ID",
-                value = "```" .. ServerID .. "```",
+                name = "🔗 Server Info",
+                value = string.format("**Job ID:** `%s`", ServerID),
                 inline = false
             },
             {
-                name = "📋 Join Script",
-                value = "```lua\n" .. teleportCode .. "\n```",
+                name = "📦 Quick Join",
+                value = string.format("```lua\n%s\n```", teleportCode),
                 inline = false
             }
         },
         footer = {
-            text = "BelBel Chubby • Logged at"
+            text = "BelBel Chubby • Real-time report",
+            icon_url = "https://cdn.discordapp.com/icons/1412006860633931808/e62811a11a32b0c8cc7e79943b211866.webp"
         },
         timestamp = currentTimeISO
     }
